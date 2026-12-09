@@ -1,0 +1,7 @@
+format: 1
+id: 76d9561ae34b4c02a4d27e50cb10faf2
+name: tigress-lm
+source_digest: d1464f4fc0229e5ded4f13738fd9956ada6d1c9787c5152fded5f836495e2953
+schemes:
+  - id: tigress_lm
+    name: 虎词整句

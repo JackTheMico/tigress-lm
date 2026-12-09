@@ -1,0 +1,118 @@
+# encoding: utf-8
+schema:
+  schema_id: tigress_lm
+  name: 虎词整句
+  version: "0.1"
+  author:
+    - TigerClaw
+  description: |
+    官方虎词码表（单字全码/简码 + 简词 + 四码词）接入虎整句的
+    五阶 Kneser-Ney 语言模型解码器；同码字词由上下文概率重排。
+
+switches:
+  - options: [ tiger_sentence_characters_common, tiger_sentence_characters_full ]
+    states: [ 常用字集, 全字集 ]
+    abbrev: [ 常, 全 ]
+  - name: ascii_mode
+    reset: 0
+    states: [ 中文, 西文 ]
+  - name: ascii_punct
+    states: [ 。，, ．， ]
+  - name: full_shape
+    states: [ 半角, 全角 ]
+  - name: tiger_sentence_early_commit
+    states: [ 提前上屏关, 提前上屏开 ]
+  - name: tiger_sentence_early_commit_to_preedit
+    states: [ 提前上屏至应用, 提前上屏至编码 ]
+  - options: [ tiger_sentence_backspace_code, tiger_sentence_backspace_character, tiger_sentence_backspace_code_then_character ]
+    states: [ 回删编码, 回删整字, 先编码后整字 ]
+    abbrev: [ 码, 字, 码后字 ]
+  - options: [ tiger_sentence_correction_off, tiger_sentence_correction_weak, tiger_sentence_correction_medium, tiger_sentence_correction_strong ]
+    states: [ 按键纠错关, 按键纠错弱, 按键纠错中, 按键纠错强 ]
+    abbrev: [ 关, 弱, 中, 强 ]
+engine:
+  processors:
+    - lua_processor@tiger_sentence_ascii
+    - recognizer
+    - lua_processor@tiger_sentence_processor
+    - key_binder
+    - speller
+    - punctuator
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - matcher
+    - abc_segmentor
+    - punct_segmentor
+    - fallback_segmentor
+  translators:
+    - punct_translator
+    - lua_translator@pinyin_lookup_translator
+    - lua_translator@tiger_sentence_translator
+  filters:
+    - lua_filter@tiger_sentence_buffer_filter
+
+speller:
+  alphabet: "zyxwvutsrqponmlkjihgfedcba;'0123456789~"
+  initials: "abcdefghijklmnopqrstuvwxyz~"
+  delimiter: " "
+  auto_select: false
+
+menu:
+  page_size: 5
+
+tiger_sentence:
+  character_set_shortcut_enabled: true
+  character_set_shortcut: "Control+j"
+  # Default distribution profile; override with balanced in a custom patch if needed.
+  memory_profile: compact
+  # First-use defaults only. Explicit choices persist across input sessions.
+  option_defaults:
+    tiger_sentence_early_commit: true
+    tiger_sentence_early_commit_to_preedit: false
+    # code / character / code_then_character; saved choices take precedence.
+    tiger_sentence_backspace_unit: character
+    # Legacy default retained for compatibility; true maps to medium.
+    tiger_sentence_key_correction: false
+    # Optional first-use override: off / weak / medium / strong.
+    # tiger_sentence_correction_level: medium
+  # Learn submitted candidate corrections (direct taps and Tab selections).
+  tab_learning: true
+  # 提前上屏与空码自动上屏共用的最短保留编码数；0 表示不额外限制。
+  # 概率型提前上屏仍永远不少于 3。
+  min_retained_raw_length: 0
+  # 高频字仅使用最优码组句的字数上限；0 表示全部放开非最优码。
+  high_freq_limit: 0
+  # 自动选重最低码数：分段非首选单字的编码至少达到此值才可省略选重键。
+  # 默认 3，整数范围 0～128；0 禁用。首选、显式选重和整段候选菜单不受此限制。
+  auto_select_min_code_length: 4
+
+key_binder:
+  bindings:
+    - { when: has_menu, accept: Tab, send: Down }
+    - { when: has_menu, accept: Shift+Tab, send: Up }
+    - { when: paging, accept: minus, send: Page_Up }
+    - { when: has_menu, accept: equal, send: Page_Down }
+
+punctuator:
+  # Disable Rime's pending ASCII number-separator candidates (e.g. 1 + comma).
+  # Lua already handles decimal points; other punctuation follows symbols.yaml.
+  digit_separators: ""
+  # Use the user's symbols.yaml punctuation table. Scalar/{commit: ...}
+  # entries commit directly; list entries intentionally open a symbol menu.
+  import_preset: symbols
+
+recognizer:
+  import_preset: default
+  patterns:
+    pinyin_lookup: "^`[a-z]*$"
+
+ascii_composer:
+  good_old_caps_lock: true
+  switch_key:
+    Caps_Lock: clear
+    Shift_L: commit_code
+    Shift_R: commit_code
+    Control_L: noop
+    Control_R: noop

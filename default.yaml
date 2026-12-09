@@ -1,0 +1,8 @@
+config_version: 1
+schema_list:
+  - schema: tigress_lm
+recognizer:
+  patterns:
+    email: ^[A-Za-z][-_.0-9A-Za-z]*@.*$
+    url: ^(www[.]|https?:|ftp[.:]|mailto:|file:).*$|^[a-z]+[.].+$
+    underscore: ^[A-Za-z]+_.*
