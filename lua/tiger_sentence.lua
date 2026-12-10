@@ -732,11 +732,14 @@ local ranking_prior = {
     canonical_isolation_min_code_length = 4,
     lexical = require("tiger_sentence_lexical")
 }
-local early_commit_minimum_share = 0.99
+-- 词码方案里同一个 raw 边界常有多个同码词竞争（例如 vuxd = 这种/这和），
+-- 首选路径的份额长期停在 0.96 附近，按字模型标定的 0.99 永远不会达标。
+local early_commit_minimum_share = 0.95
 -- Strong classification stays model-only even when personalization raises the
 -- ordinary multi-generation share.
-local early_commit_strong_share = 0.999
-local early_commit_closed_boundary_share = 0.99999
+local early_commit_strong_share = 0.995
+-- 同一文本可以对应多种切分，边界份额很难逼近 1；0.99999 会使封闭边界几乎不可达。
+local early_commit_closed_boundary_share = 0.999
 local early_commit_required_evidence = 3
 local early_commit_required_strong = 2
 local early_commit_maximum_neutral_gap = 3
